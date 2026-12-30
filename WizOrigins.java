@@ -4,10 +4,12 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -35,6 +37,12 @@ public class WizOrigins implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(Payloads.OpenMenu.TYPE, Payloads.OpenMenu.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Choose.TYPE, Payloads.Choose.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Cast.TYPE, Payloads.Cast.CODEC);
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(Commands.literal("classmenu").executes(ctx -> {
+                    ServerPlayNetworking.send(ctx.getSource().getPlayerOrException(), new Payloads.OpenMenu());
+                    return 1;
+                })));
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (handler.getPlayer().getAttached(CLASS) == null) sender.sendPacket(new Payloads.OpenMenu());
